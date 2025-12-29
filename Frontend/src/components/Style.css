@@ -1,0 +1,38 @@
+@media only screen and (max-width: 700px) {
+    .container-scroll {
+        overflow-x: auto; 
+    }
+      
+    .row-scroll {
+        width: 850px; 
+        overflow-y: auto; 
+    }
+}
+
+.error-msg-container {
+    position: absolute;
+}
+
+.error-msg {
+    font: 0.7rem;
+    padding-left: 7px;
+    color: red;
+}
+
+.pagination .page-item.disabled .page-link {
+    background-color: #e6e9ed;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+.toast-colored {
+    background-color: #6C757D;
+    color: black;
+}
+
+.csvButton {
+    height: 40px;
+}
