@@ -238,6 +238,16 @@ const employeeLogin = async (req, res) => {
   }
 };
 
+const getTicketStatusSummary = async (req, res) => {
+  try {
+    const employeeId = req.params.employeeId;
+    const result = await ticketService.getTicketStatusSummary(employeeId, req.adminRouter);
+    res.status(200).json(result);
+  } catch (error) {
+      res.status(500).send("Internal Server Error");
+  }
+};
+
 module.exports = {
   addTicket,
   deleteTicket,
@@ -245,5 +255,6 @@ module.exports = {
   getAllTickets,
   getSingleTicket,
   employeeRegistration,
-  employeeLogin
+  employeeLogin,
+  getTicketStatusSummary
 };

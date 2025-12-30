@@ -20,4 +20,13 @@ adminRouter.get(
   ticketController.getAllTickets
 );
 
+adminRouter.get(
+  "/:employeeId/ticket-status-summary",
+  validateEmployeeIdParameter,
+  passport.authenticate("jwt", { session: false }),
+  checkAuthorizedUser,
+  setAdminRouter,
+  ticketController.getTicketStatusSummary
+);
+
 module.exports = adminRouter;

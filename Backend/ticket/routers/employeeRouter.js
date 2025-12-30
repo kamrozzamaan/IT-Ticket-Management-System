@@ -70,6 +70,14 @@ employeeRouter.put(
   ticketController.updateTicket
 );
 
+employeeRouter.get(
+  "/:employeeId/ticket-status-summary",
+  validateEmployeeIdParameter,
+  passport.authenticate("jwt", { session: false }),
+  checkAuthorizedUser,
+  ticketController.getTicketStatusSummary
+);
+
 module.exports = employeeRouter;
 
 
