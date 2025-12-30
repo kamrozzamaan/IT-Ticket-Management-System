@@ -16,6 +16,7 @@ const {
   addTicket,
   addEmployee,
   deleteTicketForEmployee,
+  getTicketStatusSummary,
 } = require("../ticket/databaseService");
 const Ticket = require("../dbModel/ticketSequelizeModel");
 const Employee = require("../dbModel/employeeSequelizeModel");
@@ -594,5 +595,84 @@ describe("Unit testing for [addEmployee] function", () => {
       name: createdEmployee.name,
       adminRole: createdEmployee.adminRole,
     });
+  });
+});
+
+describe("Unit testing for [getTicketStatusSummary] function", () => {
+  let sandbox;
+
+  beforeEach(() => {
+    sandbox = sinon.createSandbox();
+  });
+
+  afterEach(() => {
+    sandbox.restore();
+  });
+
+  it("Should return aggregated counts for admin (all tickets)", async () => {
+    const stubResult = { total: '3', open: '1', closed: '1', inProgress: '1' };
+
+    const findOneStub = sandbox.stub(Ticket, "findOne").resolves(stubResult);
+
+    const result = await getTicketStatusSummary(1, true);
+
+    expect(findOneStub.calledOnce).to.be.true;
+    const passedWhere = Ticket.findOne.firstCall.args[0].where;
+    expect(passedWhere).to.deep.equal({ isExist: true });
+    expect(result).to.deep.equal({ total: 3, open: 1, closed: 1, inProgress: 1 });
+  });
+
+  it("Should return aggregated counts for a specific employee", async () => {
+    const employeeId = 2;
+    const stubResult = { total: '2', open: '0', closed: '1', inProgress: '1' };
+
+    const findOneStub = sandbox.stub(Ticket, "findOne").resolves(stubResult);
+
+    const result = await getTicketStatusSummary(employeeId, false);
+
+    expect(findOneStub.calledOnce).to.be.true;
+    const passedWhere = Ticket.findOne.firstCall.args[0].where;
+    expect(passedWhere).to.deep.equal({ isExist: true, employeeId: employeeId });
+    expect(result).to.deep.equal({ total: 2, open: 0, closed: 1, inProgress: 1 });
+  });
+
+  it("Should return all zeros when no tickets exist", async () => {
+    const stubResult = { total: '0', open: '0', closed: '0', inProgress: '0' };
+
+    const findOneStub = sandbox.stub(Ticket, "findOne").resolves(stubResult);
+
+    const result = await getTicketStatusSummary(1, false);
+
+    expect(result).to.deep.equal({ total: 0, open: 0, closed: 0, inProgress: 0 });
+  });
+
+  it("Should handle null result and return all zeros", async () => {
+    const findOneStub = sandbox.stub(Ticket, "findOne").resolves(null);
+
+    const result = await getTicketStatusSummary(1, false);
+
+    expect(result).to.deep.equal({ total: 0, open: 0, closed: 0, inProgress: 0 });
+  });
+
+  it("Should return correct counts with only one status", async () => {
+    const stubResult = { total: '5', open: '5', closed: '0', inProgress: '0' };
+
+    sandbox.stub(Ticket, "findOne").resolves(stubResult);
+
+    const result = await getTicketStatusSummary(3, false);
+
+    expect(result).to.deep.equal({ total: 5, open: 5, closed: 0, inProgress: 0 });
+  });
+
+  it("Should parse string aggregate values to integers correctly", async () => {
+    const stubResult = { total: '10', open: '3', closed: '4', inProgress: '3' };
+
+    sandbox.stub(Ticket, "findOne").resolves(stubResult);
+
+    const result = await getTicketStatusSummary(1, true);
+
+    expect(result).to.deep.equal({ total: 10, open: 3, closed: 4, inProgress: 3 });
+    expect(typeof result.total).to.equal('number');
+    expect(typeof result.open).to.equal('number');
   });
 });

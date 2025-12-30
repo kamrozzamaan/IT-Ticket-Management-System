@@ -1,5 +1,5 @@
 const bcrypt = require("bcryptjs");
-const { Op } = require('sequelize');
+const { Op, Sequelize } = require('sequelize');
 
 const Employee = require("../dbModel/employeeSequelizeModel");
 const Ticket = require("../dbModel/ticketSequelizeModel");
@@ -174,6 +174,61 @@ const loginCredentials = async (argument) => {
   }
 };
 
+// - function getTicketStatusSummary, parameters: employeeId, isAdmin
+// - return count of { total, open, closed, inProgress }
+// - where isExist = true
+// - if isAdmin is false, fetch only tickets for the given employeeId
+// - ticket statuses in DB: 'Open', 'Closed', 'In Progress'
+//
+// edge cases:
+// - soft deletion check (isExist = true)
+// - admin vs employee check
+//
+// some approaches:
+// - run multiple count queries per status
+// - fetch all tickets first conditionally fetch one by one
+// - Choose the best approach for efficiency and simplicity
+// Copilot should implement this function below
+const getTicketStatusSummary = async (employeeId, isAdmin) => {
+  let whereClause = { isExist: true };
+
+  if (!isAdmin) {
+    whereClause.employeeId = employeeId;
+  }
+
+  // Initially provide Wrong implementation by Claude Haiku 4.5 
+  // const counts = await Ticket.findAll({
+  //   attributes: [
+  //     [Sequelize.fn('COUNT', Sequelize.col('ticketId')), 'total'],
+  //     [Sequelize.fn('COUNT', Sequelize.where(Sequelize.col('status'), 'Open')), 'open'],
+  //     [Sequelize.fn('COUNT', Sequelize.where(Sequelize.col('status'), 'Closed')), 'closed'],
+  //     [Sequelize.fn('COUNT', Sequelize.where(Sequelize.col('status'), 'In Progress')), 'inProgress']
+  //   ],
+  //   where: whereClause
+  // });
+
+  // Fix this using GPT-5 mini as Claude Haiku 4.5 continued to provide wrong implementation
+  const counts = await Ticket.findOne({
+    attributes: [
+      [Sequelize.fn('COUNT', Sequelize.col('ticketId')), 'total'],
+      [Sequelize.fn('SUM', Sequelize.literal("CASE WHEN status = 'Open' THEN 1 ELSE 0 END")), 'open'],
+      [Sequelize.fn('SUM', Sequelize.literal("CASE WHEN status = 'Closed' THEN 1 ELSE 0 END")), 'closed'],
+      [Sequelize.fn('SUM', Sequelize.literal("CASE WHEN status = 'In Progress' THEN 1 ELSE 0 END")), 'inProgress']
+    ],
+    where: whereClause,
+    raw: true
+  });
+
+  const result = {
+    total: parseInt(counts && counts.total) || 0,
+    open: parseInt(counts && counts.open) || 0,
+    closed: parseInt(counts && counts.closed) || 0,
+    inProgress: parseInt(counts && counts.inProgress) || 0
+  };
+
+  return result;
+};
+
 module.exports = {
   getTickets,
   addTicket,
@@ -184,5 +239,6 @@ module.exports = {
   updateTicketImage,
   getSingleTicket,
   deleteTicketForEmployee,
-  deleteTicketForAdmin
+  deleteTicketForAdmin,
+  getTicketStatusSummary,
 };
